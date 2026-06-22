@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Products Store</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Arial, sans-serif;
+    }
+
+    body{
+        background:#f8f2c5;
+        padding:20px;
+    }
+
+    h1{
+        text-align:center;
+        margin-bottom:20px;
+    }
+
+    #controls{
+        display:flex;
+        justify-content:center;
+        gap:15px;
+        flex-wrap:wrap;
+        margin-bottom:25px;
+    }
+
+    #search,
+    #category{
+        padding:12px;
+        width:300px;
+        font-size:16px;
+        border:1px solid #ccc;
+        border-radius:5px;
+    }
+
+    #products{
+            display:grid;
+            grid-template-columns:repeat(5, 1fr);
+            gap:20px;
+            max-width:1400px;
+            margin:auto;
+    }
+
+    .card{
+        background:rgb(208,206,198);
+        border-radius:12px;
+        padding:15px;
+        text-align:center;
+        cursor:pointer;
+        box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        transition:0.3s;
+    }
+
+    .card:hover{
+        transform:translateY(-5px);
+    }
+
+    .card img{
+        width:100%;
+        height:180px;
+        object-fit:contain;
+        border-radius:10px;
+    }
+
+    .card h3{
+        margin:10px 0;
+    }
+
+    .price{
+        color:green;
+        font-weight:bold;
+        font-size:18px;
+    }
+
+    .modal{
+        display:none;
+        position:fixed;
+        left:0;
+        top:0;
+        width:100%;
+        height:100%;
+        background:rgba(0,0,0,0.7);
+        z-index:1000;
+    }
+
+    .modal-content{
+        background:#c8e7ea;
+        width:80%;
+        max-width:700px;
+        margin:4% auto;
+        padding:20px;
+        border-radius:15px;
+        text-align:center;
+        position:relative;
+    }
+
+    .modal-content img{
+        width:200px;
+        height:200px;
+        object-fit:contain;
+    }
+
+    .modal-content h2{
+        margin:15px 0;
+    }
+
+    .modal-content p{
+        margin:10px 0;
+        font-size:18px;
+    }
+
+    .close{
+        position:absolute;
+        top:10px;
+        right:20px;
+        font-size:35px;
+        font-weight:bold;
+        cursor:pointer;
+    }
+
+    .close:hover{
+        color:red;
+    }
+</style>
+</head>
+<body>
+
+<h1>Products Store</h1>
+
+<div id="controls">
+    <input
+        type="text"
+        id="search"
+        placeholder="🔍 Search products..."
+    >
+
+    <select id="category">
+        <option value="all">All Categories</option>
+    </select>
+</div>
+
+<div id="products"></div>
+
+<div id="modal" class="modal">
+
+    <div class="modal-content">
+
+        <span class="close" onclick="closeModal()">&times;</span>
+
+        <img id="modalImg">
+
+        <h2 id="modalTitle"></h2>
+
+        <p id="modalDesc"></p>
+
+        <p id="modalPrice"></p>
+
+        <p id="modalRating"></p>
+
+        <p id="modalCategory"></p>
+
+        <p id="modalBrand"></p>
+
+    </div>
+
+</div>
+
+<script>
+
+let allProducts = [];
+
+function displayProducts(products){
+
+    const productsDiv = document.getElementById("products");
+
+    productsDiv.innerHTML = "";
+
+    products.forEach(product => {
+
+        productsDiv.innerHTML += `
+            <div class="card" onclick="showDetails(${product.id})">
+
+                <img src="${product.thumbnail}" alt="${product.title}">
+
+                <h3>${product.title}</h3>
+
+                <p class="price">$${product.price}</p>
+
+                <p>⭐ ${product.rating}</p>
+
+            </div>
+        `;
+    });
+}
+
+function showDetails(id){
+
+    const product = allProducts.find(p => p.id === id);
+
+    document.getElementById("modalImg").src =
+        product.thumbnail;
+
+    document.getElementById("modalTitle").textContent =
+        product.title;
+
+    document.getElementById("modalDesc").textContent =
+        product.description;
+
+    document.getElementById("modalPrice").textContent =
+        "Price: $" + product.price;
+
+    document.getElementById("modalRating").textContent =
+        "⭐ " + product.rating;
+
+    document.getElementById("modalCategory").textContent =
+        "Category: " + product.category;
+
+    document.getElementById("modalBrand").textContent =
+        "Brand: " + (product.brand || "N/A");
+
+    document.getElementById("modal").style.display =
+        "block";
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display =
+        "none";
+}
+
+// CLOSE WHEN CLICKING OUTSIDE
+window.onclick = function(event){
+
+    const modal = document.getElementById("modal");
+
+    if(event.target === modal){
+        modal.style.display = "none";
+    }
+}
+
+fetch("https://dummyjson.com/products?limit=30")
+.then(res => res.json())
+.then(data => {
+
+    allProducts = data.products;
+
+    displayProducts(allProducts);
+
+})
+.catch(err => console.log(err));
+
+fetch("https://dummyjson.com/products/categories")
+.then(res => res.json())
+.then(categories => {
+
+    const categorySelect =
+        document.getElementById("category");
+
+    categories.forEach(category => {
+
+        const value =
+            category.slug || category;
+
+        const text =
+            category.name || category;
+
+        categorySelect.innerHTML += `
+            <option value="${value}">
+                ${text}
+            </option>
+        `;
+    });
+
+})
+.catch(err => console.log(err));
+
+document.getElementById("search")
+.addEventListener("keyup", function(){
+
+    const searchText =
+        this.value.toLowerCase();
+
+    const filteredProducts =
+        allProducts.filter(product =>
+            product.title
+            .toLowerCase()
+            .includes(searchText)
+        );
+
+    displayProducts(filteredProducts);
+});
+
+document.getElementById("category")
+.addEventListener("change", function(){
+
+    const selectedCategory =
+        this.value;
+
+    if(selectedCategory === "all"){
+
+        displayProducts(allProducts);
+
+    }else{
+
+        const filteredProducts =
+            allProducts.filter(product =>
+                product.category === selectedCategory
+            );
+
+        displayProducts(filteredProducts);
+    }
+});
+
+</script>
+
+</body>
+</html>
